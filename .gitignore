@@ -1,0 +1,13 @@
+# Python environment and cache
+.venv/
+__pycache__/
+*.pyc
+
+# Secrets: API keys live in .env and must never be committed
+.env
+.env.*
+!.env.example
+
+# Local editor and tool settings
+.vscode/
+.claude/
