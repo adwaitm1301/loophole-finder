@@ -1,10 +1,24 @@
 """Ask a local model through Ollama, and save every answer."""
 
 import json
+import time
 import urllib.request
 from pathlib import Path
 
 URL = "http://localhost:11434/api/chat"
+
+
+def send(request, tries=4):
+    """A local model can stall (or the laptop can sleep), so try again."""
+    for attempt in range(1, tries + 1):
+        try:
+            with urllib.request.urlopen(URL, request.encode(), timeout=600) as reply:
+                return json.load(reply)["message"]["content"]
+        except OSError as error:
+            if attempt == tries:
+                raise
+            print(f"model did not answer ({error}), try {attempt + 1}", flush=True)
+            time.sleep(30)
 
 
 class LLM:
@@ -21,8 +35,7 @@ class LLM:
                         "num_predict": 900, "num_ctx": 4096},
         })
         if request not in self.cache:
-            with urllib.request.urlopen(URL, request.encode(), timeout=900) as reply:
-                self.cache[request] = json.load(reply)["message"]["content"]
+            self.cache[request] = send(request)
             self.path.parent.mkdir(parents=True, exist_ok=True)
             self.path.write_text(json.dumps(self.cache, indent=0), "utf-8")
         return self.cache[request]
