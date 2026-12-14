@@ -29,26 +29,6 @@ against hand-labelled cases.
 - Demo on university academic rules ("can I drop this course?").
 - Baselines include simply turning every `→` into `↔`.
 
-## Plan
-
-| Week | Dates (2026–27) | Work |
-|---|---|---|
-| 1 | Dec 20–26 | Setup, first Z3 program, reproduce the 24h loophole |
-| 2 | Dec 27–Jan 2 | Cancellation rules in Z3, written by hand, with tests |
-| 3 | Jan 3–9 | Checker: facts in, allow or block out, with the reason |
-| 4 | Jan 10–16 | LLM translates the policy; compare with hand rules |
-| 5 | Jan 17–23 | Finder: Z3 lists allowed cases, including edge values |
-| 6 | Jan 24–30 | LLM judge; hand-label about 100 cases |
-| 7 | Jan 31–Feb 6 | Repair loop, first chart (**milestone A**) |
-| 8 | Feb 7–13 | Extend to the whole airline policy |
-| 9 | Feb 14–20 | Baselines; count loopholes and wrong blocks |
-| 10 | Feb 21–27 | Run a τ²-bench agent on a few tasks; measure cost |
-| 11–12 | Feb 28–Mar 13 | Put the checker inside the agent |
-| 13 | Mar 14–20 | Full experiments |
-| 14 | Mar 21–27 | Analysis, charts, ablations |
-| 15 | Mar 28–Apr 3 | Academic-rules demo |
-| 16 | Apr 4–10 | Short report (**milestone B**) |
-
 ## Setup
 
 Needs Python 3.12 or 3.13 (required by τ²-bench). On Windows PowerShell:
