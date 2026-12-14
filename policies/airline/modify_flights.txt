@@ -1,0 +1,5 @@
+Change flights: 
+- Basic economy flights cannot be modified.
+- Other reservations can be modified without changing the origin, destination, and trip type.
+- Some flight segments can be kept, but their prices will not be updated based on the current price.
+- The API does not check these for the agent, so the agent must make sure the rules apply before calling the API!

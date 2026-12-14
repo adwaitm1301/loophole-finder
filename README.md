@@ -2,7 +2,7 @@
 
 Finding and fixing loopholes in LLM-written policy logic, using the Z3 solver.
 
-**Status:** week 1, project setup. No results yet.
+**Status:** first version of the loop is written. Experiments are running; no results yet.
 
 ## The problem
 
@@ -57,6 +57,16 @@ Needs Python 3.12 or 3.13 (required by τ²-bench). On Windows PowerShell:
 py -m pip install uv
 py -m uv venv --python 3.12 .venv
 py -m uv pip install --python .venv -r requirements.txt
+```
+
+## Run
+
+Needs [Ollama](https://ollama.com) with the `gemma4` and `qwen3.5` models.
+
+```powershell
+.venv\Scripts\python.exe -m pytest
+.venv\Scripts\python.exe experiments\run.py
+.venv\Scripts\python.exe experiments\plot.py
 ```
 
 ## Papers
