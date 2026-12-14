@@ -33,6 +33,8 @@ def write_csv(name, rows):
 
 
 def main():
+    # The log may contain symbols like ∧ that Windows cannot write by default.
+    sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser()
     parser.add_argument("--models", nargs="+", default=["gemma4:latest", "qwen3.5:latest"])
     parser.add_argument("--seeds", type=int, default=3)

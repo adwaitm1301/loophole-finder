@@ -28,9 +28,15 @@ class UseZ3Words(ast.NodeTransformer):
         return ast.Call(ast.Name("Not", ast.Load()), [node.operand], [])
 
 
+SPELLINGS = {"∧": " and ", "∨": " or ", "¬": " not ", "→": " -> ", "↔": " <=> ",
+             "<==>": " <=> ", " AND ": " and ", " OR ": " or ", "NOT ": "not "}
+
+
 def tidy(text):
     """Fix common slips in how models write formulas."""
-    text = text.strip()
+    for written, python in SPELLINGS.items():
+        text = text.replace(written, python)
+    text = " ".join(text.split())
     text = re.sub(r"(^|[(,]\s*)(and|or)\(", lambda m: m[1] + m[2].title() + "(", text)
     text = re.sub(r"(?<=[\w')])\s+(And|Or)\s+", lambda m: f" {m[1].lower()} ", text)
     text = re.sub(r"^(.*[\w')])\s+(?:Implies|implies|->|=>)\s+(.*)$", r"Implies(\1, \2)", text)

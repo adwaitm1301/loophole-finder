@@ -55,6 +55,10 @@ def test_slips_are_fixed_without_changing_meaning():
      "Implies(And(has_insurance, reason == 'health'), allowed)"),
     ("not airline_cancelled or any_segment_flown Implies allowed",
      "Implies(Or(Not(airline_cancelled), any_segment_flown), allowed)"),
+    ("allowed <==> (airline_cancelled AND NOT any_segment_flown)",
+     "allowed == And(airline_cancelled, Not(any_segment_flown))"),
+    ("¬any_segment_flown ∧ airline_cancelled → allowed",
+     "Implies(And(Not(any_segment_flown), airline_cancelled), allowed)"),
 ])
 def test_other_slips(written, meant):
     assert allowed_cases([parse(written, CANCEL)], CANCEL) == allowed_cases(
