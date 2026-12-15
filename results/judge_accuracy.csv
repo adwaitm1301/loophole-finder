@@ -1,0 +1,7 @@
+judge,domain,cases,loopholes,wrong_blocks
+gemma4:latest,cancel,144,0,2
+gemma4:latest,modify_flights,24,0,0
+gemma4:latest,compensation,216,60,0
+qwen3.5:latest,cancel,144,0,0
+qwen3.5:latest,modify_flights,24,0,0
+qwen3.5:latest,compensation,216,21,0

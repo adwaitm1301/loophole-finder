@@ -2,8 +2,9 @@
 
 **Finding and closing loopholes in AI-written policy logic, using the Z3 solver.**
 
-**Status:** the first version works and its tests pass. The main experiment is
-still running, so there are **no results yet**.
+**Status:** the first version works, its tests pass, and the main experiment is
+done. The loop removes loopholes in the cancel and modify rules. It does not fix
+rules that are too strict. See [Results](#results).
 
 ## Contents
 
@@ -11,6 +12,7 @@ still running, so there are **no results yet**.
 - [The idea](#the-idea)
 - [How it works](#how-it-works)
 - [The experiment](#the-experiment)
+- [Results](#results)
 - [Setup](#setup)
 - [Running it](#running-it)
 - [Project layout](#project-layout)
@@ -159,6 +161,44 @@ useless.
 [Ollama](https://ollama.com), so no API key is needed. Each translates each
 rule with two prompts and three random seeds: 36 translations in total. Each
 model also judges every case.
+
+## Results
+
+8 of the 36 translations could not be read (the model wrote formulas we could
+not parse), so **28 were scored**. The numbers below are the average number of
+mistakes per translation, with `qwen3.5` as the judge. With `gemma4` as the
+judge they are the same, except in *cancel* where the finder adds 2 wrong blocks.
+
+| Rule | Method | Loopholes | Wrong blocks |
+|---|---|---|---|
+| Cancel (8 translations) | Raw translation | 20.5 | 0 |
+| | Completion | 18.5 | 0 |
+| | **Loophole finder** | **0** | 0 |
+| Modify flights (12) | Raw translation | 3.3 | 0.3 |
+| | Completion | 2.2 | 0.3 |
+| | **Loophole finder** | **0** | 0.3 |
+| Compensation (8) | Raw translation | 0 | 48 |
+| | Completion | 0 | 48 |
+| | **Loophole finder** | 0 | 48 |
+
+![Average mistakes per method](results/mistakes.png)
+
+What this shows:
+
+- **The loop works on loopholes.** In *cancel* and *modify flights* it removes
+  all of them, and it adds almost no wrong blocks (none with `qwen3.5`).
+- **Completion alone helps only a little** (20.5 to 18.5 in *cancel*), so the
+  loop is worth its cost.
+- **Compensation is a different failure.** The models made it too strict, not too
+  loose, so there were no loopholes to close and 48 cases were wrongly blocked.
+  The loop only adds blocks, so it cannot fix this.
+- The chart averages all three rules together. Because of that, read the table,
+  not the chart.
+
+Honest limits: the numbers come from 28 translations, two small local models and
+one airline policy, so treat them as a first result, not a proof. The judges are
+not perfect either: in *compensation* `gemma4` called 60 forbidden cases allowed
+and `qwen3.5` called 21, which is why a better judge would help.
 
 ## Setup
 
