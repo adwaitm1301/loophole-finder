@@ -195,6 +195,25 @@ What this shows:
 - The chart averages all three rules together. Because of that, read the table,
   not the chart.
 
+### What if we only ask the judge?
+
+The loop asks the judge about every case the formulas allow. So its final answer
+is "the formulas say yes **and** the judge says yes". A fair question is whether
+we need the formulas at all. Here is `qwen3.5` as judge with no formulas:
+
+| Rule | Judge alone: loopholes | Judge alone: wrong blocks |
+|---|---|---|
+| Cancel | 0 | 0 |
+| Modify flights | 0 | 0 |
+| Compensation | 21 | 0 |
+
+On this data the judge alone is as good as the loop or better on wrong blocks.
+The formulas still help in two ways: the final rules run without any model (fast,
+and the same answer every time), and in *compensation* a strict translation
+stopped all of the judge's 21 mistakes, at the price of 48 wrong blocks. But the
+loop does not yet need fewer judge calls than checking everything, and that is
+the next thing to improve.
+
 Honest limits: the numbers come from 28 translations, two small local models and
 one airline policy, so treat them as a first result, not a proof. The judges are
 not perfect either: in *compensation* `gemma4` called 60 forbidden cases allowed
@@ -225,6 +244,16 @@ Run the tests. They need no model and take a few seconds:
 ```powershell
 .venv\Scripts\python.exe -m pytest
 ```
+
+Open the demo page, then go to <http://127.0.0.1:8000>. It uses the saved model
+answers, so it works without Ollama:
+
+```powershell
+.venv\Scripts\python.exe demo.py
+```
+
+Pick a rule and a translation, choose a situation, and compare what the model's
+logic, the judge and the fixed logic say.
 
 See a tiny loophole on screen. The fix line is left empty for you to try:
 
