@@ -71,11 +71,12 @@ def render(query):
             verdicts[key] = judge(JUDGES[judge_name], domain, case)
         return verdicts[key]
 
-    fixed, loopholes = repair(rules, domain, is_allowed)
+    fixed, patterns = repair(rules, domain, is_allowed)
     cases, gold = domain.cases(), gold_cases(domain)
     before, after = allowed_cases(rules, domain), allowed_cases(fixed, domain)
 
     # Without chosen facts, show a loophole if there is one.
+    loopholes = [c for c, is_open in zip(cases, before) if is_open and not is_allowed(c)]
     case = (loopholes or cases)[0]
     case = {name: {str(v): v for v in var.values}.get(query.get(name), case[name])
             for name, var in domain.variables.items()}
@@ -101,6 +102,10 @@ def render(query):
         f"<tr><th>{label}</th><td>{s['loopholes']}</td><td>{s['wrong_blocks']}</td></tr>"
         for label, s in (("Before", score(before, gold)), ("After", score(after, gold))))
 
+    learned = "".join(
+        f"<li>Block when: {escape(' '.join(domain.describe(p).replace('- ', '').split()) or 'always')}</li>"
+        for p in patterns)
+
     return f"""<!doctype html><meta charset="utf-8"><title>loophole-finder</title>
 <style>{STYLE}</style>
 <h1>loophole-finder</h1>
@@ -118,7 +123,7 @@ def render(query):
 </table>
 <h2>4. All {len(cases)} situations</h2>
 <table><tr><th></th><th>Loopholes</th><th>Wrong blocks</th></tr>{counts}</table>
-<p>The finder added {len(loopholes)} blocking rules.</p>
+<p>The finder closed {len(loopholes)} loopholes with {len(patterns)} rules:</p>\n<ul>{learned}</ul>
 """
 
 

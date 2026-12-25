@@ -63,3 +63,12 @@ def test_slips_are_fixed_without_changing_meaning():
 def test_other_slips(written, meant):
     assert allowed_cases([parse(written, CANCEL)], CANCEL) == allowed_cases(
         [parse(meant, CANCEL)], CANCEL)
+
+
+def test_general_rules_are_short_and_block_the_same_cases():
+    rules = [parse(text, CANCEL) for text in LOOSE[:4]]
+    truth = dict(zip(map(str, CANCEL.cases()), gold_cases(CANCEL)))
+    fixed, patterns = repair(rules, CANCEL, lambda case: truth[str(case)])
+    assert {"any_segment_flown": True} in patterns
+    assert len(patterns) == 5  # instead of one rule for each of the 80 loopholes
+    assert mistakes(fixed, CANCEL) == {"loopholes": 0, "wrong_blocks": 0}

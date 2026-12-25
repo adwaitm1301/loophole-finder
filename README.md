@@ -109,11 +109,20 @@ blocked.
 ### 4. Judging and repair
 
 For each allowed case, the judge model is asked whether the English policy
-permits it. If the judge says no, we add one blocking rule:
+permits it. A case that is allowed but should not be is a **loophole**.
+
+Blocking each loophole on its own gives a long list that nobody wants to read.
+So we drop facts from a loophole, one at a time, as long as every allowed case
+that still fits is one the judge forbids. What is left becomes one rule:
 
 ```text
-(these exact facts)  ->  not allowed
+(the facts that are left)  ->  not allowed
 ```
+
+For example, many loopholes turn into the single rule "if part of the trip is
+already flown, do not allow". These short rules block exactly the same allowed
+cases as one rule per loophole. They need the same judge answers, so they make
+the fix easier to read, not cheaper.
 
 The finder can only **remove** permissions. It cannot repair a translation that
 is already too strict.
@@ -194,6 +203,18 @@ What this shows:
   The loop only adds blocks, so it cannot fix this.
 - The chart averages all three rules together. Because of that, read the table,
   not the chart.
+
+### How short are the fixes?
+
+Average per translation:
+
+| Rule | Loopholes | General rules (`qwen3.5` judge) | General rules (`gemma4` judge) |
+|---|---|---|---|
+| Cancel | 20.5 (`gemma4`: 22.5) | 1.8 | 3.2 |
+| Modify flights | 3.3 | 0.8 | 0.8 |
+
+The rules are found greedily, so they are short but maybe not the shortest
+possible.
 
 ### What if we only ask the judge?
 

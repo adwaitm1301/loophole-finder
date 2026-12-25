@@ -6,21 +6,40 @@ from .checker import allowed_cases
 from .parser import make_variables
 
 
-def find_loopholes(rules, domain, is_allowed):
-    """Cases the rules allow but the judge does not. `is_allowed` is the judge."""
-    pairs = zip(domain.cases(), allowed_cases(rules, domain))
-    return [case for case, is_open in pairs if is_open and not is_allowed(case)]
+def matches(case, facts):
+    return all(case[name] == value for name, value in facts.items())
+
+
+def generalize(loopholes, open_cases, is_allowed):
+    """Turn many loopholes into a few short patterns.
+
+    Drop a fact from a loophole if every open case that fits the remaining
+    facts is still forbidden. So no case the judge allows gets blocked.
+    """
+    patterns = []
+    for case in loopholes:
+        if any(matches(case, facts) for facts in patterns):
+            continue
+        facts = dict(case)
+        for name in case:
+            shorter = {k: v for k, v in facts.items() if k != name}
+            if not any(is_allowed(c) for c in open_cases if matches(c, shorter)):
+                facts = shorter
+        patterns.append(facts)
+    return patterns
 
 
 def repair(rules, domain, is_allowed):
-    """Return the rules plus one blocking rule for each loophole."""
+    """Return the rules plus blocking rules, and the patterns they block."""
     names = make_variables(domain)
-    loopholes = find_loopholes(rules, domain, is_allowed)
+    open_cases = [c for c, is_open in zip(domain.cases(), allowed_cases(rules, domain)) if is_open]
+    loopholes = [c for c in open_cases if not is_allowed(c)]
+    patterns = generalize(loopholes, open_cases, is_allowed)
     blocks = [
-        z3.Implies(z3.And(*[names[k] == v for k, v in case.items()]), z3.Not(names["allowed"]))
-        for case in loopholes
+        z3.Implies(z3.And(*[names[k] == v for k, v in facts.items()]), z3.Not(names["allowed"]))
+        for facts in patterns
     ]
-    return list(rules) + blocks, loopholes
+    return list(rules) + blocks, patterns
 
 
 def complete(rules, domain):
