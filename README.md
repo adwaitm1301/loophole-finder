@@ -6,6 +6,10 @@
 done. The loop removes loopholes in the cancel and modify rules. It does not fix
 rules that are too strict. See [Results](#results).
 
+![The demo: one case the model's logic allows and the fixed logic blocks](docs/demo.jpg)
+
+Method, baseline and limits in one page: [docs/writeup.md](docs/writeup.md).
+
 ## Contents
 
 - [The problem](#the-problem)
@@ -200,7 +204,9 @@ What this shows:
   loop is worth its cost.
 - **Compensation is a different failure.** The models made it too strict, not too
   loose, so there were no loopholes to close and 48 cases were wrongly blocked.
-  The loop only adds blocks, so it cannot fix this.
+  The loop only adds blocks, so it cannot fix this. All 8 compensation
+  translations allow 0 of 216 cases: the models wrote alternatives as separate
+  formulas, which must all hold at once, so they contradict each other.
 - The chart averages all three rules together. Because of that, read the table,
   not the chart.
 
