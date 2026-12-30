@@ -2,6 +2,7 @@ import pytest
 
 from loophole_finder.checker import allowed_cases, gold_cases, score
 from loophole_finder.domains import CANCEL, DOMAINS
+from loophole_finder.guard import Guard
 from loophole_finder.parser import BadFormula, parse
 from loophole_finder.repair import complete, repair
 
@@ -72,3 +73,13 @@ def test_general_rules_are_short_and_block_the_same_cases():
     assert {"any_segment_flown": True} in patterns
     assert len(patterns) == 5  # instead of one rule for each of the 80 loopholes
     assert mistakes(fixed, CANCEL) == {"loopholes": 0, "wrong_blocks": 0}
+
+
+def test_guard_blocks_and_warns_about_contradicting_rules():
+    both = [parse("allowed == airline_cancelled", CANCEL),
+            parse("allowed == Not(airline_cancelled)", CANCEL)]
+    assert "nothing" in Guard(both, CANCEL).warning()
+    guard = Guard([parse("allowed == airline_cancelled", CANCEL)], CANCEL)
+    case = CANCEL.cases()[0]
+    assert guard.allows(case) == case["airline_cancelled"]
+    assert guard.warning() == ""

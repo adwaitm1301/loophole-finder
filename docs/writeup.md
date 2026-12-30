@@ -69,6 +69,15 @@ The repair step only adds blocks, so it cannot fix this. The translation prompt
 does not say that formulas are joined with AND. Whether saying so would fix the
 problem has **not been tested**.
 
+## With an agent
+
+A model plays the airline agent and a customer pushes it to act. In *cancel*,
+`gemma4` broke the policy in 16 of 48 requests and `qwen3.5` in 4. Behind the
+repaired guard both broke it in none. In *compensation* the guard also shows no
+violations, but only because its rules allow nothing, so it is not usable. The
+table is in the [README](../README.md#inside-an-agent); the code is
+`experiments/agent.py`.
+
 ## What this does not show
 
 - 28 translations, two small models, one policy.

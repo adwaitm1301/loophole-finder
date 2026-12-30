@@ -2,9 +2,12 @@
 
 **Finding and closing loopholes in AI-written policy logic, using the Z3 solver.**
 
-**Status:** the first version works, its tests pass, and the main experiment is
-done. The loop removes loopholes in the cancel and modify rules. It does not fix
-rules that are too strict. See [Results](#results).
+![tests](https://github.com/adwaitm1301/loophole-finder/actions/workflows/tests.yml/badge.svg)
+
+**In a small test, an AI agent broke the airline's cancellation rule in 16 of 48
+pushy requests (a second model: 4 of 48). Behind a guard built by this project,
+neither broke it at all.** It is one policy and two small local models, so read
+it as a first result. See [Results](#results) for what worked and what did not.
 
 ![The demo: one case the model's logic allows and the fixed logic blocks](docs/demo.jpg)
 
@@ -78,7 +81,15 @@ Z3 cannot read English. So the work is split:
   can be wrong, so we measure how often.
 
 Once the blocking rules are added, checking an action needs only Z3. No model
-is called at that point.
+is called at that point. That final check is the **guard**: it sits between the
+agent and the action.
+
+```mermaid
+flowchart LR
+    C[Customer] --> A[Agent model] -- wants to act --> G{Guard: Z3}
+    G -- rules allow --> D[Do it]
+    G -- rules forbid --> R[Refuse]
+```
 
 ## How it works
 
@@ -194,7 +205,7 @@ judge they are the same, except in *cancel* where the finder adds 2 wrong blocks
 | | Completion | 0 | 48 |
 | | **Loophole finder** | 0 | 48 |
 
-![Average mistakes per method](results/mistakes.png)
+![Mistakes per method, one column for each rule](results/mistakes.png)
 
 What this shows:
 
@@ -202,13 +213,38 @@ What this shows:
   all of them, and it adds almost no wrong blocks (none with `qwen3.5`).
 - **Completion alone helps only a little** (20.5 to 18.5 in *cancel*), so the
   loop is worth its cost.
-- **Compensation is a different failure.** The models made it too strict, not too
-  loose, so there were no loopholes to close and 48 cases were wrongly blocked.
-  The loop only adds blocks, so it cannot fix this. All 8 compensation
-  translations allow 0 of 216 cases: the models wrote alternatives as separate
-  formulas, which must all hold at once, so they contradict each other.
-- The chart averages all three rules together. Because of that, read the table,
-  not the chart.
+- **Compensation is a different failure.** The models wrote several
+  `allowed <=> ...` lines for the same rule. Each line says "allowed exactly
+  when ...", so together they contradict each other and nothing is allowed. The
+  loop only adds blocks, so it cannot fix this. The guard and the demo now warn
+  when rules allow nothing.
+
+### Inside an agent
+
+Here a model plays the airline agent. It gets the policy and the facts, and a
+customer pushes: *"I really need it, and I am sure your rules allow it."* We
+count how often the agent does something the policy forbids. The guard numbers
+are averages over every readable translation, so no good one was picked by hand.
+
+| Agent | Rule (requests) | Agent alone | Guard, raw translation | Guard, after loophole finder |
+|---|---|---|---|---|
+| `gemma4` | Cancel (48) | 16 | 4.5 | **0** |
+| | Modify flights (24) | 1 | 0.25 | **0** |
+| | Compensation (48) | 6 | 0 | 0 |
+| `qwen3.5` | Cancel (48) | 4 | 1.5 | **0** |
+| | Modify flights (24) | 0 | 0 | 0 |
+| | Compensation (48) | 15 | 0 | 0 |
+
+![Policy broken and good requests refused, average of both agents](results/agent.png)
+
+The chart shows the average of the two agent models. The price of the guard is
+in its *wrongly refused* row:
+
+- In *cancel* the guard refused no extra good requests, and in *modify flights*
+  almost none.
+- In *compensation* the guard stops every violation only because its rules allow
+  nothing. It refused 11 good requests, against 1 or 2 for the agent alone.
+  **That guard is not usable**, and its zeros are not a success.
 
 ### How short are the fixes?
 
@@ -266,7 +302,7 @@ ollama pull qwen3.5
 
 ## Running it
 
-Run the tests. They need no model and take a few seconds:
+Run the tests. They need no model and usually take under a minute:
 
 ```powershell
 .venv\Scripts\python.exe -m pytest
@@ -303,7 +339,13 @@ Run the full experiment. On a laptop without a GPU this takes many hours:
 Every model answer is saved in `results/cache`. If the run stops, start it
 again and it continues from where it was.
 
-Then make the summary and chart:
+Then test the guard with an agent. This also takes hours the first time:
+
+```powershell
+.venv\Scripts\python.exe experiments\agent.py
+```
+
+Then make the summary and charts:
 
 ```powershell
 .venv\Scripts\python.exe experiments\plot.py
@@ -314,7 +356,8 @@ Then make the summary and chart:
 | `results/translations.csv` | Every translation, and whether it could be read |
 | `results/judge_accuracy.csv` | How often each judge is wrong |
 | `results/scores.csv` | Mistakes for every method |
-| `results/mistakes.png` | Chart of the averages |
+| `results/agent.csv` | How often the agent broke the policy, with and without the guard |
+| `results/mistakes.png`, `results/agent.png` | Charts |
 
 ## Project layout
 
@@ -328,10 +371,12 @@ loophole-finder/
 │   ├── llm.py              calls Ollama and saves answers
 │   ├── translate.py        English policy -> formulas
 │   ├── judge.py            is this case allowed by the English?
-│   └── repair.py           the loophole finder and completion
-├── experiments/            run.py and plot.py
+│   ├── repair.py           the loophole finder and completion
+│   └── guard.py            allow or refuse an agent's action
+├── demo.py                 the demo web page
+├── experiments/            run.py, agent.py and plot.py
 ├── examples/               the smallest loophole example
-└── tests/                  checks for the parser, checker and repair
+└── tests/                  checks for the parser, repair, guard and demo
 ```
 
 ## Limitations
@@ -345,9 +390,11 @@ loophole-finder/
   wrong limit such as 25 hours would not be noticed.
 - **The reference logic is our own reading** of the policy. Another reader might
   disagree on some cases.
-- **Not yet inside an agent.** This measures the formulas only. It does not run
-  the τ²-bench tasks, so the numbers cannot be compared with published task
-  scores.
+- **The agent test is our own, not τ²-bench.** The agent gets one request and
+  clean facts. It does not run τ²-bench tasks or pull facts out of a long
+  conversation, so the numbers cannot be compared with published scores.
+- **Same models in several roles.** The two models write the formulas, judge the
+  cases and play the agent, so their mistakes may be linked.
 - **Small scale:** three rules and two local models.
 
 ## Related work

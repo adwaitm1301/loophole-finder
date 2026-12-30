@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from loophole_finder.checker import allowed_cases, gold_cases, score  # noqa: E402
 from loophole_finder.domains import DOMAINS  # noqa: E402
+from loophole_finder.guard import Guard  # noqa: E402
 from loophole_finder.judge import judge  # noqa: E402
 from loophole_finder.llm import LLM  # noqa: E402
 from loophole_finder.parser import parse  # noqa: E402
@@ -102,6 +103,7 @@ def render(query):
         f"<tr><th>{label}</th><td>{s['loopholes']}</td><td>{s['wrong_blocks']}</td></tr>"
         for label, s in (("Before", score(before, gold)), ("After", score(after, gold))))
 
+    warning = Guard(rules, domain).warning()
     learned = "".join(
         f"<li>Block when: {escape(' '.join(domain.describe(p).replace('- ', '').split()) or 'always')}</li>"
         for p in patterns)
@@ -113,6 +115,7 @@ def render(query):
 {top}
 <h2>1. The policy (English)</h2><pre>{escape(domain.policy)}</pre>
 <h2>2. What the model wrote</h2><pre>{escape(chr(10).join(texts))}</pre>
+<p class="no">{escape(warning)}</p>
 <h2>3. Try a situation: may the agent {escape(domain.action)}?</h2>
 <form>{hidden}{facts}<button>Check</button></form>
 <table>
